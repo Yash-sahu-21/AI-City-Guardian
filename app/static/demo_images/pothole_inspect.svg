@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect x="0" y="150" width="640" height="150" fill="#334155"/><line x1="0" y1="225" x2="640" y2="225" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="28 20"/><ellipse cx="320" cy="235" rx="110" ry="38" fill="#1e293b"/><polygon points="200,250 220,185 240,250" fill="#f97316"/><polygon points="400,250 420,185 440,250" fill="#f97316"/><rect x="190" y="250" width="60" height="8" fill="#f8fafc"/><rect x="390" y="250" width="60" height="8" fill="#f8fafc"/>
+  <rect x="18" y="18" width="185" height="30" rx="15" fill="#f59e0b"/>
+  <text x="110" y="38" fill="#ffffff" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle">STAGE 1 • INSPECTED</text>
+  <rect x="0" y="292" width="640" height="68" fill="rgba(2,6,23,0.8)"/>
+  <text x="22" y="320" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" font-weight="bold">Ward 14 Engineering Inspection</text>
+  <text x="22" y="343" fill="#94a3b8" font-family="Arial, sans-serif" font-size="13">Jabalpur • Safety cones placed, cold-mix scheduled</text>
+</svg>

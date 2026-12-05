@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect x="0" y="150" width="640" height="150" fill="#334155"/><line x1="0" y1="225" x2="640" y2="225" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="28 20"/><ellipse cx="320" cy="225" rx="64" ry="28" fill="#020617"/><rect x="235" y="165" width="170" height="22" rx="4" fill="#f59e0b"/><line x1="250" y1="187" x2="250" y2="248" stroke="#f8fafc" stroke-width="6"/><line x1="390" y1="187" x2="390" y2="248" stroke="#f8fafc" stroke-width="6"/>
+  <rect x="18" y="18" width="185" height="30" rx="15" fill="#f59e0b"/>
+  <text x="110" y="38" fill="#ffffff" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle">STAGE 1 • BARRICADED</text>
+  <rect x="0" y="292" width="640" height="68" fill="rgba(2,6,23,0.8)"/>
+  <text x="22" y="320" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" font-weight="bold">Safety Barricade Deployed</text>
+  <text x="22" y="343" fill="#94a3b8" font-family="Arial, sans-serif" font-size="13">Napier Town, Jabalpur • Heavy-duty FRC lid ordered</text>
+</svg>

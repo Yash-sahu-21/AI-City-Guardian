@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment
+.env
+.env.local
+*.env
+!.env.example
+
+# Local Database & Uploads
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/
+uploads/*
+!uploads/.gitkeep
+
+# Secrets
+*firebase-adminsdk*.json
+serviceAccountKey.json
+
+# Logs & IDE
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.pytest_cache/

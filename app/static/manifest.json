@@ -1,0 +1,46 @@
+{
+  "name": "AI City Guardian",
+  "short_name": "CityGuardian",
+  "description": "AI-powered civic issue reporting, Gemini 2.5 Flash triage, GPS mapping, and photo-verified municipal resolution.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#0284c7",
+  "categories": ["government", "utilities", "navigation"],
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Report Civic Issue",
+      "short_name": "Report",
+      "description": "Capture a photo and pin a civic issue",
+      "url": "/?view=report"
+    },
+    {
+      "name": "Admin Command Center",
+      "short_name": "Admin",
+      "description": "Open Municipal Console",
+      "url": "/?view=admin"
+    }
+  ]
+}

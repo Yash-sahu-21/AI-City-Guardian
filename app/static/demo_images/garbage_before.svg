@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3f2e18"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect x="0" y="150" width="640" height="150" fill="#334155"/><line x1="0" y1="225" x2="640" y2="225" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="28 20"/><rect x="250" y="135" width="130" height="110" rx="10" fill="#475569"/><circle cx="230" cy="245" r="32" fill="#854d0e"/><circle cx="310" cy="250" r="40" fill="#713f12"/><circle cx="390" cy="245" r="34" fill="#a16207"/>
+  <rect x="18" y="18" width="185" height="30" rx="15" fill="#ef4444"/>
+  <text x="110" y="38" fill="#ffffff" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle">BEFORE • REPORTED</text>
+  <rect x="0" y="292" width="640" height="68" fill="rgba(2,6,23,0.8)"/>
+  <text x="22" y="320" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" font-weight="bold">Overflowing Bin at Palasia</text>
+  <text x="22" y="343" fill="#94a3b8" font-family="Arial, sans-serif" font-size="13">Indore • Uncollected municipal solid waste on footpath</text>
+</svg>

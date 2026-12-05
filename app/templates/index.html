@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="description" content="AI City Guardian — Civic issue reporting, Gemini 2.5 Flash triage, GPS map pinning, and photo-verified municipal resolution." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>AI City Guardian — Smart Civic Triage &amp; Municipal Command</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="topbar glass">
+    <div class="topbar-inner">
+      <div class="brand" id="brand-home" role="button" tabindex="0">
+        <img src="/static/icons/icon.svg" alt="AI City Guardian" class="brand-logo" />
+        <div>
+          <span class="brand-title">AI City Guardian</span>
+          <span class="brand-sub" id="mode-indicator">Gemini 2.5 Flash • Civic Grid</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="status-pills hide-mobile" id="runtime-pills">
+          <span class="pill pill-info" id="pill-ai">AI: Initializing</span>
+          <span class="pill pill-neutral" id="pill-map">Map: Loading</span>
+        </div>
+
+        <button class="btn btn-outline btn-sm hidden" id="btn-install-pwa" title="Install App on Android or Windows">
+          <span>Install App</span>
+        </button>
+
+        <button class="btn-icon" id="btn-theme-toggle" title="Toggle Dark / Light Mode" aria-label="Toggle theme">
+          <span id="theme-icon">☀️</span>
+        </button>
+
+        <div class="user-chip hidden" id="user-chip">
+          <div class="user-avatar" id="user-avatar">A</div>
+          <div class="user-meta hide-mobile">
+            <span class="user-name" id="user-name">User</span>
+            <span class="user-role" id="user-role-badge">Citizen</span>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btn-logout">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: LANDING & DUAL PORTAL AUTHENTICATION                          -->
+  <!-- ===================================================================== -->
+  <main id="view-landing" class="landing-shell">
+    <section class="hero-grid">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">
+          <span class="dot-live"></span>
+          <span>Powered by Google Gemini 2.5 Flash &amp; Live Maps</span>
+        </div>
+        <h1>Smart Civic Reporting.<br/><span class="gradient-text">Photo-Verified Resolution.</span></h1>
+        <p class="hero-desc">
+          Empowering citizens across Jabalpur, Indore, and Indian smart cities to snap civic hazards,
+          auto-triage severity with Gemini Vision, and track mandatory two-stage municipal repairs.
+        </p>
+
+        <!-- One-Click Demo Logins (Prominent) -->
+        <div class="demo-panel glass">
+          <div class="demo-panel-header">
+            <span class="badge-glow">INSTANT ACCESS</span>
+            <span>Try pre-loaded Jabalpur &amp; Indore civic data with zero setup</span>
+          </div>
+          <div class="demo-buttons-row">
+            <button class="btn btn-primary btn-lg demo-btn" id="btn-demo-citizen">
+              <span class="btn-emoji">🛡️</span>
+              <div>
+                <strong>Demo Citizen Login</strong>
+                <small>Aarav Sharma • Jabalpur (215 pts)</small>
+              </div>
+            </button>
+            <button class="btn btn-accent btn-lg demo-btn" id="btn-demo-admin">
+              <span class="btn-emoji">🏛️</span>
+              <div>
+                <strong>Demo Admin Login</strong>
+                <small>Priya Deshmukh (IAS) • Command</small>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="feature-highlights">
+          <div class="feature-mini glass">
+            <strong>Gemini AI Triage</strong>
+            <span>Auto-detects category, severity, safety risk &amp; filters selfies/spam.</span>
+          </div>
+          <div class="feature-mini glass">
+            <strong>2-Stage Proof</strong>
+            <span>Admins must upload on-site Inspection &amp; Completion photos.</span>
+          </div>
+          <div class="feature-mini glass">
+            <strong>Before &amp; After Audit</strong>
+            <span>Gemini Vision verifies fixes and awards AI Confidence Scores.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Auth Card with Role Switcher -->
+      <div class="auth-card glass">
+        <div class="role-switcher" role="tablist">
+          <button class="role-tab active" data-role="citizen" id="tab-role-citizen">
+            Citizen Portal
+          </button>
+          <button class="role-tab" data-role="admin" id="tab-role-admin">
+            Municipal Admin
+          </button>
+        </div>
+
+        <div class="auth-mode-tabs" id="auth-mode-tabs">
+          <button class="mode-tab active" data-auth-mode="login" id="tab-auth-login">Sign In</button>
+          <button class="mode-tab" data-auth-mode="register" id="tab-auth-register">Create Account</button>
+        </div>
+
+        <form id="auth-form" class="stack-md">
+          <div class="field hidden" id="field-name">
+            <label for="auth-name">Full Name</label>
+            <input type="text" id="auth-name" placeholder="e.g. Aarav Sharma" autocomplete="name" />
+          </div>
+
+          <div class="field">
+            <label for="auth-email">Email Address</label>
+            <input type="email" id="auth-email" required placeholder="citizen@cityguardian.in" autocomplete="email" />
+          </div>
+
+          <div class="field">
+            <label for="auth-password">Password</label>
+            <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+
+          <div class="field hidden" id="field-city">
+            <label for="auth-city">Primary City</label>
+            <select id="auth-city">
+              <option value="Jabalpur">Jabalpur (Madhya Pradesh)</option>
+              <option value="Indore">Indore (Madhya Pradesh)</option>
+              <option value="Bhopal">Bhopal (Madhya Pradesh)</option>
+            </select>
+          </div>
+
+          <div class="admin-note hidden" id="admin-auth-note">
+            Municipal Authority accounts require role-verified credentials. Use <strong>Demo Admin Login</strong> for instant review.
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="btn-auth-submit">
+            Sign In to Citizen Portal
+          </button>
+        </form>
+
+        <div class="divider"><span>or continue with</span></div>
+
+        <button type="button" class="btn btn-outline btn-block google-btn" id="btn-google-signin">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+
+        <p class="demo-credentials-hint">
+          Demo credentials: <code>aarav.sharma@cityguardian.in</code> / <code>Citizen@123</code> &bull;
+          Admin: <code>priya.deshmukh@municipal.gov.in</code> / <code>Admin@123</code>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: CITIZEN PORTAL                                                -->
+  <!-- ===================================================================== -->
+  <section id="view-citizen" class="portal-shell hidden">
+    <!-- Citizen Header KPIs & Navigation -->
+    <div class="portal-subnav glass">
+      <div class="nav-tabs" id="citizen-tabs">
+        <button class="nav-tab active" data-ctab="report">📸 Report Issue</button>
+        <button class="nav-tab" data-ctab="feed">📋 Live Feed</button>
+        <button class="nav-tab" data-ctab="map">🗺️ City Map</button>
+        <button class="nav-tab" data-ctab="leaderboard">🏆 Leaderboard</button>
+      </div>
+      <div class="citizen-points-pill">
+        <span>🛡️ <strong id="citizen-points-val">0</strong> Guardian Points</span>
+        <span class="badge-mini" id="citizen-top-badge">Starter</span>
+      </div>
+    </div>
+
+    <!-- TAB A: REPORT ISSUE -->
+    <div id="ctab-report" class="ctab-panel">
+      <div class="two-col-grid">
+        <!-- Left: Photo & Gemini Smart Triage -->
+        <div class="card glass">
+          <div class="card-header">
+            <div>
+              <h2>1. Capture or Upload Evidence</h2>
+              <p>Gemini 2.5 Flash auto-detects category, severity &amp; filters spam/selfies.</p>
+            </div>
+          </div>
+
+          <div class="upload-zone" id="citizen-upload-zone">
+            <img id="report-preview-img" class="preview-img hidden" alt="Issue preview" />
+            <div class="upload-placeholder" id="upload-placeholder">
+              <span class="upload-icon">📷</span>
+              <p><strong>Tap to upload photo</strong> or capture live on mobile/webcam</p>
+              <small>Supports JPG, PNG, WebP • Auto-analyzed by Gemini Vision</small>
+            </div>
+            <input type="file" id="report-photo-input" accept="image/*" capture="environment" class="hidden" />
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" id="btn-choose-photo">📁 Gallery / File</button>
+            <button type="button" class="btn btn-outline" id="btn-open-camera">🎥 Live Camera</button>
+            <button type="button" class="btn btn-primary hidden" id="btn-reanalyze-ai">✨ Re-run AI Triage</button>
+          </div>
+
+          <!-- Gemini AI Triage Result Box -->
+          <div id="ai-triage-box" class="ai-triage-box hidden">
+            <div class="ai-triage-head">
+              <span class="ai-spark">✨ Gemini AI Smart Triage</span>
+              <span class="pill" id="triage-status-pill">Analyzing...</span>
+            </div>
+            <div id="triage-details" class="triage-details"></div>
+          </div>
+
+          <form id="report-form" class="stack-md mt-md">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="report-category">Issue Category</label>
+                <select id="report-category" required></select>
+              </div>
+              <div class="field">
+                <label for="report-severity">Severity Level</label>
+                <select id="report-severity" required>
+                  <option value="Low">Low</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="High">High</option>
+                  <option value="Critical">Critical</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="report-title">Issue Headline</label>
+              <input type="text" id="report-title" required placeholder="e.g. Deep Pothole near Wright Town Gate 2" />
+            </div>
+
+            <div class="field">
+              <label for="report-description">Description</label>
+              <textarea id="report-description" rows="3" required placeholder="Describe the civic hazard (auto-filled by Gemini AI when you add a photo)..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-submit-report">
+              🚀 Submit AI-Verified Civic Report
+            </button>
+          </form>
+        </div>
+
+        <!-- Right: Interactive Map Pinning & GPS -->
+        <div class="card glass">
+          <div class="card-header">
+            <div>
+              <h2>2. Pin Exact Location</h2>
+              <p>Drag the pin, click the map, search an address, or use GPS.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-use-gps">
+              📍 Use My Current GPS Location
+            </button>
+          </div>
+
+          <div class="map-search-bar">
+            <input type="text" id="report-address-search" placeholder="Search street, chowk, or landmark (e.g. Wright Town, Jabalpur)..." />
+            <select id="report-city-select" aria-label="City">
+              <option value="Jabalpur">Jabalpur</option>
+              <option value="Indore">Indore</option>
+              <option value="Bhopal">Bhopal</option>
+            </select>
+          </div>
+
+          <div id="citizen-report-map" class="map-canvas map-md"></div>
+
+          <div class="coords-bar">
+            <div>
+              <small>Selected Address</small>
+              <strong id="report-address-display">Wright Town, Jabalpur, Madhya Pradesh</strong>
+            </div>
+            <div class="coords-chip">
+              <span id="report-coords-display">23.1649, 79.9326</span>
+            </div>
+          </div>
+
+          <div class="form-row-2 mt-sm">
+            <div class="field">
+              <label for="report-ward">Ward / Zone</label>
+              <input type="text" id="report-ward" value="Ward 14 - Wright Town" placeholder="e.g. Ward 14 - Wright Town" />
+            </div>
+            <div class="field">
+              <label for="report-address">Confirmed Street Address</label>
+              <input type="text" id="report-address" required value="Wright Town Stadium Road, Jabalpur, MP" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB B: LIVE FEED & TRACKING -->
+    <div id="ctab-feed" class="ctab-panel hidden">
+      <div class="toolbar glass">
+        <div class="seg-buttons">
+          <button class="seg-btn active" data-feed-scope="all">🌍 Nearby Public Issues</button>
+          <button class="seg-btn" data-feed-scope="mine">👤 My Reports</button>
+        </div>
+        <div class="filter-row">
+          <select id="citizen-filter-city">
+            <option value="All">All Cities</option>
+            <option value="Jabalpur">Jabalpur</option>
+            <option value="Indore">Indore</option>
+          </select>
+          <select id="citizen-filter-status">
+            <option value="All">All Statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="AI Verified">AI Verified</option>
+            <option value="Under Inspection">Under Inspection</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+          <input type="search" id="citizen-filter-search" placeholder="Search street or ticket..." />
+        </div>
+      </div>
+
+      <div id="citizen-issues-grid" class="issues-grid"></div>
+    </div>
+
+    <!-- TAB C: INTERACTIVE CITY MAP -->
+    <div id="ctab-map" class="ctab-panel hidden">
+      <div class="card glass">
+        <div class="card-header">
+          <div>
+            <h2>Live Citizen Civic Map</h2>
+            <p>Click any marker to inspect status, severity, and upvote ("Me Too").</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" id="btn-citizen-map-jbp">Focus Jabalpur</button>
+            <button class="btn btn-outline btn-sm" id="btn-citizen-map-ind">Focus Indore</button>
+          </div>
+        </div>
+        <div id="citizen-explore-map" class="map-canvas map-lg"></div>
+      </div>
+    </div>
+
+    <!-- TAB D: LEADERBOARD & GAMIFICATION -->
+    <div id="ctab-leaderboard" class="ctab-panel hidden">
+      <div class="two-col-grid">
+        <div class="card glass">
+          <h2>Your Guardian Profile &amp; Badges</h2>
+          <div class="guardian-summary" id="citizen-badges-panel"></div>
+        </div>
+        <div class="card glass">
+          <div class="card-header">
+            <h2>City Guardian Leaderboard</h2>
+            <span class="pill pill-info">+25 pts / Report • +15 pts / Fix • +5 pts / Upvote</span>
+          </div>
+          <div id="leaderboard-list" class="leaderboard-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav glass" id="citizen-mobile-nav">
+      <button class="mob-nav-btn active" data-ctab="report"><span>📸</span><small>Report</small></button>
+      <button class="mob-nav-btn" data-ctab="feed"><span>📋</span><small>Feed</small></button>
+      <button class="mob-nav-btn" data-ctab="map"><span>🗺️</span><small>Map</small></button>
+      <button class="mob-nav-btn" data-ctab="leaderboard"><span>🏆</span><small>Ranks</small></button>
+    </nav>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: ADMIN / MUNICIPAL COMMAND CONSOLE                             -->
+  <!-- ===================================================================== -->
+  <section id="view-admin" class="portal-shell hidden">
+    <div class="admin-header-bar glass">
+      <div>
+        <h1>Municipal Command Center</h1>
+        <p>Live city telemetry, mandatory 2-stage photo verification &amp; Gemini Before/After audits.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-outline btn-sm" id="btn-toggle-heatmap">🔥 Heatmap: OFF</button>
+        <button class="btn btn-outline btn-sm" id="btn-export-csv">📥 Export CSV</button>
+        <button class="btn btn-primary btn-sm" id="btn-export-pdf">📄 Export PDF Report</button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="admin-kpi-grid">
+      <div class="kpi-card glass">
+        <small>Total Reports</small>
+        <strong id="kpi-total">0</strong>
+        <span class="kpi-sub" id="kpi-cities">Across active cities</span>
+      </div>
+      <div class="kpi-card glass">
+        <small>Pending Inspections</small>
+        <strong id="kpi-pending" class="text-amber">0</strong>
+        <span class="kpi-sub">Awaiting Stage 1 Site Photo</span>
+      </div>
+      <div class="kpi-card glass">
+        <small>Avg Resolution Time</small>
+        <strong id="kpi-avg-time" class="text-cyan">0h</strong>
+        <span class="kpi-sub" id="kpi-rate">0% Resolution Rate</span>
+      </div>
+      <div class="kpi-card glass">
+        <small>Resolved &amp; AI Audited</small>
+        <strong id="kpi-resolved" class="text-emerald">0</strong>
+        <span class="kpi-sub">Verified Before &amp; After</span>
+      </div>
+    </div>
+
+    <!-- Command Map + Department Analytics -->
+    <div class="admin-command-grid">
+      <div class="card glass admin-map-card">
+        <div class="card-header">
+          <div>
+            <h2>Live Municipal Issue Map</h2>
+            <p>Color-coded by severity &amp; status. Click a marker to open ticket workflow.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-sm" id="btn-admin-map-all">All India</button>
+            <button class="btn btn-ghost btn-sm" id="btn-admin-map-jbp">Jabalpur</button>
+            <button class="btn btn-ghost btn-sm" id="btn-admin-map-ind">Indore</button>
+          </div>
+        </div>
+        <div id="admin-command-map" class="map-canvas map-lg"></div>
+      </div>
+
+      <div class="card glass">
+        <h2>Department Workload &amp; Severity</h2>
+        <div id="admin-breakdown" class="breakdown-panel"></div>
+      </div>
+    </div>
+
+    <!-- Admin Filter Bar -->
+    <div class="toolbar glass mt-md">
+      <div class="filter-row full-width">
+        <select id="admin-filter-city">
+          <option value="All">All Cities / Wards</option>
+          <option value="Jabalpur">Jabalpur</option>
+          <option value="Indore">Indore</option>
+        </select>
+        <select id="admin-filter-category">
+          <option value="All">All Categories</option>
+        </select>
+        <select id="admin-filter-severity">
+          <option value="All">All Severities</option>
+          <option value="Critical">Critical</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <select id="admin-filter-status">
+          <option value="All">All Statuses</option>
+          <option value="Submitted">Submitted</option>
+          <option value="AI Verified">AI Verified</option>
+          <option value="Under Inspection">Under Inspection</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Resolved">Resolved</option>
+        </select>
+        <input type="date" id="admin-filter-date" title="Filter from date" />
+        <input type="search" id="admin-filter-search" placeholder="Search ticket, ward, street..." />
+      </div>
+    </div>
+
+    <!-- Admin Ticket List -->
+    <div id="admin-issues-list" class="admin-tickets-grid"></div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS: CAMERA, ISSUE DETAIL / BEFORE-AFTER, STAGE 1 & STAGE 2        -->
+  <!-- ===================================================================== -->
+
+  <!-- Live Webcam / Mobile Camera Modal -->
+  <dialog id="modal-camera" class="modal glass">
+    <div class="modal-header">
+      <h3>Live Civic Camera</h3>
+      <button class="btn-icon" data-close-modal="modal-camera">✕</button>
+    </div>
+    <div class="modal-body">
+      <video id="camera-video" autoplay playsinline class="camera-feed"></video>
+      <canvas id="camera-canvas" class="hidden"></canvas>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" data-close-modal="modal-camera">Cancel</button>
+      <button class="btn btn-primary" id="btn-capture-frame">📸 Capture Photo</button>
+    </div>
+  </dialog>
+
+  <!-- Issue Detail + Before/After Comparison Modal -->
+  <dialog id="modal-issue-detail" class="modal modal-lg glass">
+    <div class="modal-header">
+      <div>
+        <span class="ticket-code" id="detail-ticket-code">CG-JBP-0000</span>
+        <h3 id="detail-title">Issue Details</h3>
+      </div>
+      <button class="btn-icon" data-close-modal="modal-issue-detail">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+  </dialog>
+
+  <!-- Stage 1 Mandatory Inspection Photo Modal -->
+  <dialog id="modal-stage1" class="modal glass">
+    <div class="modal-header">
+      <div>
+        <span class="pill pill-amber">STAGE 1 MANDATORY VERIFICATION</span>
+        <h3>Upload On-Site Inspection Proof</h3>
+      </div>
+      <button class="btn-icon" data-close-modal="modal-stage1">✕</button>
+    </div>
+    <form id="stage1-form" class="modal-body stack-md">
+      <input type="hidden" id="stage1-issue-id" />
+      <p class="muted">An issue cannot transition to <strong>Under Inspection</strong> without an on-site inspection photo, notes, and estimated completion date.</p>
+
+      <div class="field">
+        <label for="stage1-photo">On-Site Inspection Photo (Required)</label>
+        <input type="file" id="stage1-photo" accept="image/*" capture="environment" required />
+        <img id="stage1-preview" class="preview-thumb hidden" alt="Inspection preview" />
+      </div>
+
+      <div class="field">
+        <label for="stage1-dept">Assigned Municipal Department</label>
+        <select id="stage1-dept"></select>
+      </div>
+
+      <div class="field">
+        <label for="stage1-eta">Estimated Completion Date (Required)</label>
+        <input type="date" id="stage1-eta" required />
+      </div>
+
+      <div class="field">
+        <label for="stage1-notes">Inspector Field Notes (Required)</label>
+        <textarea id="stage1-notes" rows="3" required placeholder="e.g. Site barricaded; repair crew and cold-mix asphalt scheduled..."></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="modal-stage1">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-stage1-submit">✅ Confirm Inspection &amp; Upload Proof</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Stage 2 Mandatory Completion Photo + Gemini Before/After Audit Modal -->
+  <dialog id="modal-stage2" class="modal glass">
+    <div class="modal-header">
+      <div>
+        <span class="pill pill-emerald">STAGE 2 COMPLETION + GEMINI AUDIT</span>
+        <h3>Upload Post-Resolution Proof</h3>
+      </div>
+      <button class="btn-icon" data-close-modal="modal-stage2">✕</button>
+    </div>
+    <form id="stage2-form" class="modal-body stack-md">
+      <input type="hidden" id="stage2-issue-id" />
+      <p class="muted">
+        Gemini Vision will compare the <strong>Citizen's Original Photo</strong> against your
+        <strong>Completion Photo</strong> to verify the issue is genuinely fixed and generate an AI Confidence Score.
+      </p>
+
+      <div class="before-preview-strip">
+        <small>Citizen's Original ("Before") Photo:</small>
+        <img id="stage2-before-ref" class="preview-thumb" alt="Original citizen photo" />
+      </div>
+
+      <div class="field">
+        <label for="stage2-photo">Post-Resolution Completion Photo (Required)</label>
+        <input type="file" id="stage2-photo" accept="image/*" capture="environment" required />
+        <img id="stage2-preview" class="preview-thumb hidden" alt="Completion preview" />
+      </div>
+
+      <div class="field">
+        <label for="stage2-notes">Completion Summary Notes</label>
+        <textarea id="stage2-notes" rows="2" placeholder="e.g. Crater compacted with bitumen layer and road reopened..."></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="modal-stage2">Cancel</button>
+        <button type="submit" class="btn btn-emerald" id="btn-stage2-submit">✨ Run AI Audit &amp; Mark Resolved</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/map.js"></script>
+  <script src="/static/js/citizen.js"></script>
+  <script src="/static/js/admin.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

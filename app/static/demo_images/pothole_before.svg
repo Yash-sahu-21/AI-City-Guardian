@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect x="0" y="150" width="640" height="150" fill="#334155"/><line x1="0" y1="225" x2="640" y2="225" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="28 20"/><ellipse cx="320" cy="235" rx="120" ry="42" fill="#0f172a" stroke="#64748b" stroke-width="5"/><ellipse cx="320" cy="240" rx="92" ry="26" fill="#0284c7" fill-opacity="0.45"/>
+  <rect x="18" y="18" width="185" height="30" rx="15" fill="#ef4444"/>
+  <text x="110" y="38" fill="#ffffff" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle">BEFORE • REPORTED</text>
+  <rect x="0" y="292" width="640" height="68" fill="rgba(2,6,23,0.8)"/>
+  <text x="22" y="320" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" font-weight="bold">Wright Town Road Crater</text>
+  <text x="22" y="343" fill="#94a3b8" font-family="Arial, sans-serif" font-size="13">Jabalpur • Deep asphalt pothole with waterlogging</text>
+</svg>
