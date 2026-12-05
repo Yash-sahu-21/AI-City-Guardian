@@ -183,6 +183,7 @@
   async function loadAdminData() {
     populateAdminFilters();
     await mountAdminMap();
+    adminMap?.resize();
 
     const qs = buildFilterParams().toString();
     const [analyticsRes, issuesRes] = await Promise.all([

@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
@@ -34,7 +35,7 @@
       <div class="topbar-actions">
         <div class="status-pills hide-mobile" id="runtime-pills">
           <span class="pill pill-info" id="pill-ai">AI: Initializing</span>
-          <span class="pill pill-neutral" id="pill-map">Map: Loading</span>
+          <button type="button" class="pill pill-neutral" id="pill-map" title="Click to configure Google Maps API Key" style="cursor:pointer;">Map: Loading</button>
         </div>
 
         <button class="btn btn-outline btn-sm hidden" id="btn-install-pwa" title="Install App on Android or Windows">
@@ -282,6 +283,7 @@
 
           <div class="map-search-bar">
             <input type="text" id="report-address-search" placeholder="Search street, chowk, or landmark (e.g. Wright Town, Jabalpur)..." />
+            <button type="button" class="btn btn-outline btn-sm" id="btn-search-address">🔍 Search</button>
             <select id="report-city-select" aria-label="City">
               <option value="Jabalpur">Jabalpur</option>
               <option value="Indore">Indore</option>
@@ -596,6 +598,7 @@
     </form>
   </dialog>
 
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
   <script src="/static/js/api.js"></script>
   <script src="/static/js/map.js"></script>
   <script src="/static/js/citizen.js"></script>

@@ -60,21 +60,45 @@
     });
   }
 
+  function updateMapPill() {
+    const mapPill = document.getElementById('pill-map');
+    if (!mapPill) return;
+    const hasGmaps = Boolean(window.CGMapManager?.getEffectiveGoogleMapsKey());
+    if (hasGmaps) {
+      mapPill.textContent = 'Map: Google Maps Live';
+      mapPill.className = 'pill pill-emerald';
+    } else {
+      mapPill.textContent = 'Map: Street Map (Add Google Key)';
+      mapPill.className = 'pill pill-info';
+    }
+  }
+
   async function loadPublicConfig() {
     try {
       const cfg = await apiFetch('/api/config/public');
       window.CGState.config = cfg;
 
       const aiPill = document.getElementById('pill-ai');
-      const mapPill = document.getElementById('pill-map');
       if (aiPill) {
         aiPill.textContent = cfg.ai_mode === 'gemini-live' ? 'AI: Gemini 2.5 Live' : 'AI: Smart Triage Ready';
         aiPill.className = `pill ${cfg.ai_mode === 'gemini-live' ? 'pill-emerald' : 'pill-info'}`;
       }
-      if (mapPill) {
-        mapPill.textContent = cfg.maps_mode === 'google-maps' ? 'Map: Google Maps Live' : 'Map: Interactive Grid';
-        mapPill.className = `pill ${cfg.maps_mode === 'google-maps' ? 'pill-emerald' : 'pill-info'}`;
-      }
+      updateMapPill();
+
+      document.getElementById('pill-map')?.addEventListener('click', async () => {
+        const existing = localStorage.getItem('cg_gmaps_key') || '';
+        const entered = window.prompt(
+          'Enter your Google Maps JavaScript API Key (with Maps JS, Places & Visualization enabled) or leave blank to use the built-in Street Map:',
+          existing
+        );
+        if (entered === null) return;
+        const trimmed = entered.trim();
+        if (trimmed) localStorage.setItem('cg_gmaps_key', trimmed);
+        else localStorage.removeItem('cg_gmaps_key');
+        updateMapPill();
+        await window.CGMapManager?.reinitAll();
+        showToast(trimmed ? 'Switched to Google Maps API!' : 'Switched to Interactive Street Map.', 'success');
+      });
     } catch {
       /* fallback safely */
     }

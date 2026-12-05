@@ -609,9 +609,14 @@ input:focus, select:focus, textarea:focus {
 /* Map Containers */
 .map-search-bar {
   display: grid;
-  grid-template-columns: 1fr 150px;
+  grid-template-columns: 1fr auto 140px;
   gap: 8px;
   margin-bottom: 12px;
+}
+
+.leaflet-container {
+  z-index: 1;
+  font-family: var(--font-sans);
 }
 
 .map-canvas {

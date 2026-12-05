@@ -103,6 +103,10 @@
       }
     });
 
+    document.getElementById('btn-search-address')?.addEventListener('click', () => {
+      reportMap?.searchAddress(addrSearch?.value || '');
+    });
+
     btnGps?.addEventListener('click', () => {
       if (!navigator.geolocation) {
         showToast('Geolocation is not supported in this browser.', 'error');
@@ -316,8 +320,12 @@
     document.querySelectorAll('.ctab-panel').forEach((p) => p.classList.add('hidden'));
     document.getElementById(`ctab-${tabName}`)?.classList.remove('hidden');
 
+    if (tabName === 'report' && reportMap) {
+      reportMap.resize();
+    }
     if (tabName === 'map' && exploreMap) {
       exploreMap.setIssues(window.CGState.issues);
+      exploreMap.resize();
     }
     if (tabName === 'leaderboard') {
       loadLeaderboard();
@@ -500,7 +508,11 @@
         ${renderStatusPipeline(issue.status)}
 
         <p>${escapeHtml(issue.description)}</p>
-        <div class="muted"><strong>Location:</strong> ${escapeHtml(issue.address)} (${escapeHtml(issue.ward)})</div>
+        <div class="muted">
+          <strong>Location:</strong> ${escapeHtml(issue.address)} (${escapeHtml(issue.ward)})
+          &bull;
+          <a href="https://www.google.com/maps?q=${encodeURIComponent(issue.lat)},${encodeURIComponent(issue.lng)}" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a>
+        </div>
         ${issue.safety_risk ? `<div class="muted"><strong>AI Safety Risk:</strong> ${escapeHtml(issue.safety_risk)}</div>` : ''}
         ${
           issue.inspector_notes

@@ -1,9 +1,13 @@
-/* Dual-Mode Map Controller: Google Maps JS API (when key present) + Interactive City Grid Map Fallback */
+/* Multi-Engine Interactive Map Controller:
+   1. Google Maps JavaScript API (when GOOGLE_MAPS_API_KEY is configured in .env or UI)
+   2. Real Street-Level Interactive Map via Leaflet + Street/Satellite Tiles + Nominatim Geocoding
+   3. Offline SVG City Grid fallback */
 
 (function () {
   const CITY_BOUNDS = {
     Jabalpur: {
       center: { lat: 23.1645, lng: 79.9415 },
+      zoom: 13,
       latMin: 23.115,
       latMax: 23.215,
       lngMin: 79.895,
@@ -19,6 +23,7 @@
     },
     Indore: {
       center: { lat: 22.724, lng: 75.875 },
+      zoom: 13,
       latMin: 22.675,
       latMax: 22.775,
       lngMin: 75.825,
@@ -33,6 +38,7 @@
     },
     Bhopal: {
       center: { lat: 23.2599, lng: 77.4126 },
+      zoom: 13,
       latMin: 23.205,
       latMax: 23.305,
       lngMin: 77.365,
@@ -44,6 +50,7 @@
     },
     All: {
       center: { lat: 22.95, lng: 77.85 },
+      zoom: 7,
       latMin: 22.5,
       latMax: 23.4,
       lngMin: 75.6,
@@ -53,15 +60,34 @@
   };
 
   let googleMapsPromise = null;
+  let googleAuthFailed = false;
+  const activeInstances = new Set();
+
+  window.gm_authFailure = () => {
+    googleAuthFailed = true;
+    showToast('Google Maps key invalid or billing inactive — switched to interactive Street Map.', 'error');
+    activeInstances.forEach((inst) => {
+      inst.useGoogle = false;
+      inst.init();
+    });
+  };
+
+  function getEffectiveGoogleMapsKey() {
+    return (
+      window.CGState.config?.google_maps_api_key ||
+      localStorage.getItem('cg_gmaps_key') ||
+      ''
+    ).trim();
+  }
 
   function loadGoogleMapsSdk(apiKey) {
-    if (!apiKey) return Promise.resolve(false);
+    if (!apiKey || googleAuthFailed) return Promise.resolve(false);
     if (window.google && window.google.maps) return Promise.resolve(true);
     if (googleMapsPromise) return googleMapsPromise;
 
     googleMapsPromise = new Promise((resolve) => {
       const cbName = '__cgGoogleMapsInit';
-      window[cbName] = () => resolve(true);
+      window[cbName] = () => resolve(!googleAuthFailed);
       const script = document.createElement('script');
       script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places,visualization&callback=${cbName}`;
       script.async = true;
@@ -97,10 +123,56 @@
       };
     }
     return {
-      city: cityHint,
+      city: cityHint === 'All' ? 'Jabalpur' : cityHint,
       ward: 'Central Ward',
-      address: `Pinned Location (${lat.toFixed(4)}, ${lng.toFixed(4)}), ${cityHint}, MP`,
+      address: `Pinned Location (${lat.toFixed(4)}, ${lng.toFixed(4)}), ${cityHint === 'All' ? 'Jabalpur' : cityHint}, MP`,
     };
+  }
+
+  async function nominatimReverseGeocode(lat, lng, fallbackInfo) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (!res.ok) return fallbackInfo;
+      const data = await res.json();
+      if (data && data.display_name) {
+        const addrObj = data.address || {};
+        const city = addrObj.city || addrObj.town || addrObj.state_district || fallbackInfo.city;
+        const ward = addrObj.suburb || addrObj.neighbourhood || addrObj.road || fallbackInfo.ward;
+        return {
+          city,
+          ward,
+          address: data.display_name.split(',').slice(0, 4).join(', '),
+        };
+      }
+    } catch {
+      /* fallback safely */
+    }
+    return fallbackInfo;
+  }
+
+  async function nominatimSearch(query) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=1&q=${encodeURIComponent(query)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (!res.ok) return null;
+      const items = await res.json();
+      if (items && items.length) {
+        const hit = items[0];
+        return {
+          lat: parseFloat(hit.lat),
+          lng: parseFloat(hit.lon),
+          address: hit.display_name.split(',').slice(0, 4).join(', '),
+        };
+      }
+    } catch {
+      /* fallback safely */
+    }
+    return null;
   }
 
   class CityMapInstance {
@@ -114,33 +186,86 @@
       this.gmarkers = [];
       this.gheatmap = null;
       this.gpicker = null;
+      this.lmap = null;
+      this.lmarkersLayer = null;
+      this.lheatLayer = null;
+      this.lpicker = null;
       this.pickerCoords = options.initialCoords || { ...CITY_BOUNDS.Jabalpur.center };
       this.useGoogle = false;
+      this.useLeaflet = false;
+      activeInstances.add(this);
     }
 
     async init() {
       const container = document.getElementById(this.containerId);
       if (!container) return;
-      const key = window.CGState.config?.google_maps_api_key;
+
+      this._teardown();
+
+      const key = getEffectiveGoogleMapsKey();
       const loaded = await loadGoogleMapsSdk(key);
-      if (loaded && window.google && window.google.maps) {
+      if (loaded && window.google && window.google.maps && !googleAuthFailed) {
         try {
           this._initGoogleMap(container);
           this.useGoogle = true;
+          this.useLeaflet = false;
+          this.setIssues(this.issues);
           return;
         } catch {
           this.useGoogle = false;
         }
       }
+
+      if (window.L) {
+        try {
+          this._initLeafletMap(container);
+          this.useLeaflet = true;
+          this.useGoogle = false;
+          this.setIssues(this.issues);
+          return;
+        } catch {
+          this.useLeaflet = false;
+        }
+      }
+
       this._renderDemoMap();
     }
 
+    _teardown() {
+      if (this.lmap) {
+        try {
+          this.lmap.remove();
+        } catch {
+          /* ignore */
+        }
+        this.lmap = null;
+      }
+      this.gmap = null;
+      this.gmarkers = [];
+      this.gheatmap = null;
+      this.gpicker = null;
+      this.lmarkersLayer = null;
+      this.lheatLayer = null;
+      this.lpicker = null;
+      const container = document.getElementById(this.containerId);
+      if (container) container.innerHTML = '';
+    }
+
+    resize() {
+      if (this.useLeaflet && this.lmap) {
+        setTimeout(() => this.lmap.invalidateSize(), 60);
+      } else if (this.useGoogle && this.gmap && window.google?.maps) {
+        setTimeout(() => google.maps.event.trigger(this.gmap, 'resize'), 60);
+      }
+    }
+
     _initGoogleMap(container) {
-      const center = this.pickerCoords || CITY_BOUNDS[this.city]?.center || CITY_BOUNDS.Jabalpur.center;
+      const b = CITY_BOUNDS[this.city] || CITY_BOUNDS.Jabalpur;
+      const center = this.options.pickerMode ? this.pickerCoords : b.center;
       this.gmap = new google.maps.Map(container, {
         center,
-        zoom: this.city === 'All' ? 7 : 13,
-        mapTypeControl: false,
+        zoom: this.options.pickerMode ? 14 : b.zoom,
+        mapTypeControl: true,
         streetViewControl: false,
         fullscreenControl: true,
       });
@@ -181,16 +306,70 @@
       }
     }
 
-    _emitPick(lat, lng, explicitAddress = null) {
+    _initLeafletMap(container) {
+      const b = CITY_BOUNDS[this.city] || CITY_BOUNDS.Jabalpur;
+      const center = this.options.pickerMode ? this.pickerCoords : b.center;
+      const zoom = this.options.pickerMode ? 14 : b.zoom;
+
+      this.lmap = L.map(container, {
+        center: [center.lat, center.lng],
+        zoom,
+        zoomControl: true,
+      });
+
+      const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+      });
+
+      const satelliteLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxZoom: 19,
+          attribution: '&copy; Esri World Imagery',
+        }
+      );
+
+      streetLayer.addTo(this.lmap);
+      L.control.layers({ 'Street Map': streetLayer, Satellite: satelliteLayer }, null, { position: 'topright' }).addTo(this.lmap);
+
+      this.lheatLayer = L.layerGroup().addTo(this.lmap);
+      this.lmarkersLayer = L.layerGroup().addTo(this.lmap);
+
+      if (this.options.pickerMode) {
+        const pinIcon = L.divIcon({
+          className: 'cg-picker-pin',
+          html: '<div style="font-size:30px;line-height:1;transform:translate(-50%,-100%);filter:drop-shadow(0 3px 6px rgba(0,0,0,0.55));">📍</div>',
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        });
+
+        this.lpicker = L.marker([center.lat, center.lng], {
+          draggable: true,
+          icon: pinIcon,
+        }).addTo(this.lmap);
+
+        this.lpicker.on('dragend', () => {
+          const pos = this.lpicker.getLatLng();
+          this._emitPick(pos.lat, pos.lng);
+        });
+
+        this.lmap.on('click', (e) => {
+          this.setPickerCoords(e.latlng.lat, e.latlng.lng);
+          this._emitPick(e.latlng.lat, e.latlng.lng);
+        });
+      }
+
+      this.resize();
+    }
+
+    async _emitPick(lat, lng, explicitAddress = null) {
       this.pickerCoords = { lat, lng };
       if (this.useGoogle && window.google && google.maps.Geocoder && !explicitAddress) {
         const geocoder = new google.maps.Geocoder();
         geocoder.geocode({ location: { lat, lng } }, (results, status) => {
-          const addr =
-            status === 'OK' && results && results[0]
-              ? results[0].formatted_address
-              : reverseLookupLandmark(lat, lng, this.city).address;
           const info = reverseLookupLandmark(lat, lng, this.city);
+          const addr = status === 'OK' && results && results[0] ? results[0].formatted_address : info.address;
           if (this.options.onPick) {
             this.options.onPick({ lat, lng, address: addr, city: info.city, ward: info.ward });
           }
@@ -198,24 +377,40 @@
         return;
       }
 
-      const info = reverseLookupLandmark(lat, lng, this.city);
+      const fallbackInfo = reverseLookupLandmark(lat, lng, this.city);
+      if (explicitAddress) {
+        if (this.options.onPick) {
+          this.options.onPick({
+            lat,
+            lng,
+            address: explicitAddress,
+            city: fallbackInfo.city,
+            ward: fallbackInfo.ward,
+          });
+        }
+        return;
+      }
+
+      const resolved = await nominatimReverseGeocode(lat, lng, fallbackInfo);
       if (this.options.onPick) {
         this.options.onPick({
           lat,
           lng,
-          address: explicitAddress || info.address,
-          city: info.city,
-          ward: info.ward,
+          address: resolved.address,
+          city: resolved.city,
+          ward: resolved.ward,
         });
       }
     }
 
     setCity(cityName) {
       this.city = CITY_BOUNDS[cityName] ? cityName : 'Jabalpur';
-      const target = CITY_BOUNDS[this.city].center;
+      const target = CITY_BOUNDS[this.city];
       if (this.useGoogle && this.gmap) {
-        this.gmap.panTo(target);
-        this.gmap.setZoom(this.city === 'All' ? 7 : 13);
+        this.gmap.panTo(target.center);
+        this.gmap.setZoom(target.zoom);
+      } else if (this.useLeaflet && this.lmap) {
+        this.lmap.setView([target.center.lat, target.center.lng], target.zoom);
       } else {
         this._renderDemoMap();
       }
@@ -230,6 +425,9 @@
         this.gmap.panTo({ lat, lng });
         this.gmap.setZoom(15);
         if (this.gpicker) this.gpicker.setPosition({ lat, lng });
+      } else if (this.useLeaflet && this.lmap) {
+        this.lmap.setView([lat, lng], Math.max(14, this.lmap.getZoom()));
+        if (this.lpicker) this.lpicker.setLatLng([lat, lng]);
       } else {
         this._renderDemoMap();
       }
@@ -261,6 +459,27 @@
           this.gmarkers.push(marker);
         }
         this._updateGoogleHeatmap();
+      } else if (this.useLeaflet && this.lmap && this.lmarkersLayer) {
+        this.lmarkersLayer.clearLayers();
+        for (const issue of this.issues) {
+          const color = severityColor(issue.severity, issue.status);
+          const marker = L.circleMarker([issue.lat, issue.lng], {
+            radius: 9,
+            color: '#ffffff',
+            weight: 2,
+            fillColor: color,
+            fillOpacity: 0.95,
+          });
+          marker.bindTooltip(
+            `<strong>${escapeHtml(issue.ticket_code)}</strong><br/>${escapeHtml(issue.title)}<br/><small>${escapeHtml(issue.severity)} • ${escapeHtml(issue.status)}</small>`,
+            { direction: 'top' }
+          );
+          marker.on('click', () => {
+            if (this.options.onMarkerClick) this.options.onMarkerClick(issue);
+          });
+          marker.addTo(this.lmarkersLayer);
+        }
+        this._updateLeafletHeatmap();
       } else {
         this._renderDemoMap();
       }
@@ -270,8 +489,26 @@
       this.heatmap = Boolean(enabled);
       if (this.useGoogle && this.gmap) {
         this._updateGoogleHeatmap();
+      } else if (this.useLeaflet && this.lmap) {
+        this._updateLeafletHeatmap();
       } else {
         this._renderDemoMap();
+      }
+    }
+
+    _updateLeafletHeatmap() {
+      if (!this.lheatLayer) return;
+      this.lheatLayer.clearLayers();
+      if (!this.heatmap) return;
+      for (const iss of this.issues) {
+        const col = severityColor(iss.severity, iss.status);
+        const radius = iss.severity === 'Critical' ? 650 : iss.severity === 'High' ? 480 : 320;
+        L.circle([iss.lat, iss.lng], {
+          radius,
+          stroke: false,
+          fillColor: col,
+          fillOpacity: 0.28,
+        }).addTo(this.lheatLayer);
       }
     }
 
@@ -290,13 +527,15 @@
       this.gheatmap.setMap(this.gmap);
     }
 
-    searchAddress(query) {
-      const q = (query || '').trim().toLowerCase();
+    async searchAddress(query) {
+      const q = (query || '').trim();
       if (!q) return;
+      const qLower = q.toLowerCase();
+
       for (const [cName, cObj] of Object.entries(CITY_BOUNDS)) {
         if (cName === 'All') continue;
         for (const lm of cObj.landmarks) {
-          if (lm.name.toLowerCase().includes(q) || lm.ward.toLowerCase().includes(q) || cName.toLowerCase().includes(q)) {
+          if (lm.name.toLowerCase().includes(qLower) || lm.ward.toLowerCase().includes(qLower)) {
             this.city = cName;
             this.setPickerCoords(lm.lat, lm.lng, cName);
             this._emitPick(lm.lat, lm.lng, `${lm.name}, ${cName}, Madhya Pradesh`);
@@ -304,10 +543,19 @@
           }
         }
       }
-      const fallback = CITY_BOUNDS[this.city] || CITY_BOUNDS.Jabalpur;
-      this._emitPick(this.pickerCoords.lat, this.pickerCoords.lng, `${query}, ${this.city === 'All' ? 'Jabalpur' : this.city}, MP`);
-      if (!this.useGoogle) this._renderDemoMap();
-      return fallback;
+
+      const hit = await nominatimSearch(q);
+      if (hit) {
+        this.setPickerCoords(hit.lat, hit.lng);
+        this._emitPick(hit.lat, hit.lng, hit.address);
+        return;
+      }
+
+      this._emitPick(
+        this.pickerCoords.lat,
+        this.pickerCoords.lng,
+        `${q}, ${this.city === 'All' ? 'Jabalpur' : this.city}, MP`
+      );
     }
 
     _project(lat, lng) {
@@ -369,7 +617,6 @@
         const pp = this._project(this.pickerCoords.lat, this.pickerCoords.lng);
         pickerHtml = `
           <div id="${this.containerId}-picker"
-            title="Selected Issue Location (Click anywhere on map to move)"
             style="position:absolute;left:${pp.x}%;top:${pp.y}%;transform:translate(-50%,-100%);z-index:6;pointer-events:none;font-size:26px;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.6));">
             📍
           </div>
@@ -379,32 +626,13 @@
       container.innerHTML = `
         <div class="demo-map-wrap" id="${this.containerId}-surface" style="cursor:${this.options.pickerMode ? 'crosshair' : 'default'};">
           <svg width="100%" height="100%" viewBox="0 0 800 480" preserveAspectRatio="none" style="position:absolute;inset:0;opacity:0.45;">
-            <defs>
-              <pattern id="grid-${this.containerId}" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="1"/>
-              </pattern>
-            </defs>
             <rect width="800" height="480" fill="#091326"/>
-            <rect width="800" height="480" fill="url(#grid-${this.containerId})"/>
-            <path d="M 0 160 Q 250 130 500 200 T 800 175" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-opacity="0.5"/>
-            <path d="M 140 0 Q 220 220 190 480" fill="none" stroke="#334155" stroke-width="5"/>
-            <path d="M 0 310 Q 420 270 800 340" fill="none" stroke="#334155" stroke-width="6"/>
-            <path d="M 480 0 Q 520 240 610 480" fill="none" stroke="#334155" stroke-width="4"/>
-            <circle cx="400" cy="240" r="95" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="6 6" stroke-opacity="0.45"/>
           </svg>
-          <div class="demo-map-hud">
-            🛰️ Interactive City Grid (${escapeHtml(this.city)}) ${this.options.pickerMode ? '• Click map to pin' : `• ${this.issues.length} pins`}
-          </div>
+          <div class="demo-map-hud">Offline Grid (${escapeHtml(this.city)})</div>
           ${heatHtml}
           ${landmarksHtml}
           ${pinsHtml}
           ${pickerHtml}
-          <div class="demo-map-legend">
-            <span><i style="color:#ef4444;">●</i> Critical</span>
-            <span><i style="color:#f97316;">●</i> High</span>
-            <span><i style="color:#0ea5e9;">●</i> Medium</span>
-            <span><i style="color:#10b981;">●</i> Resolved</span>
-          </div>
         </div>
       `;
 
@@ -434,4 +662,12 @@
   }
 
   window.CityMapController = CityMapInstance;
+  window.CGMapManager = {
+    reinitAll: async () => {
+      for (const inst of activeInstances) {
+        await inst.init();
+      }
+    },
+    getEffectiveGoogleMapsKey,
+  };
 })();

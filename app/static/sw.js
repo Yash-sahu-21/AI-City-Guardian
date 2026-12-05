@@ -1,8 +1,10 @@
-const CACHE_NAME = 'ai-city-guardian-v1';
+const CACHE_NAME = 'ai-city-guardian-v2';
 const APP_SHELL = [
   '/',
   '/manifest.json',
   '/offline.html',
+  '/static/vendor/leaflet/leaflet.css',
+  '/static/vendor/leaflet/leaflet.js',
   '/static/css/styles.css',
   '/static/js/api.js',
   '/static/js/map.js',
